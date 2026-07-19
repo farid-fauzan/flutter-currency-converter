@@ -5,13 +5,11 @@ class ApiService {
   static const String _base =
       'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1';
 
-  // Ambil daftar semua mata uang yang tersedia
   Future<Map<String, String>> getCurrencies() async {
     final response = await http.get(Uri.parse('$_base/currencies.json'));
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = json.decode(response.body);
-      // Kode mata uang di-return uppercase, hanya ambil yang 3 huruf (fiat)
       return Map.fromEntries(
         data.entries
             .where((e) => e.key.length == 3)
@@ -22,7 +20,6 @@ class ApiService {
     }
   }
 
-  // Konversi nominal dari satu mata uang ke mata uang lain
   Future<double> convertCurrency({
     required String from,
     required String to,

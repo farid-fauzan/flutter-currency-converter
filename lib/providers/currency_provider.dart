@@ -21,7 +21,6 @@ class CurrencyProvider with ChangeNotifier {
   Map<String, String> get currencies => _currencies;
   List<CurrencyPair> get favorites => _favorites;
 
-  // Dipanggil sekali waktu app dibuka
   Future<void> init() async {
     await loadCurrencies();
     await loadFavorites();
@@ -88,8 +87,6 @@ class CurrencyProvider with ChangeNotifier {
     toCurrency = temp;
     notifyListeners();
   }
-
-  // ----- Bagian Favorit (Database Lokal) -----
 
   Future<void> loadFavorites() async {
     try {

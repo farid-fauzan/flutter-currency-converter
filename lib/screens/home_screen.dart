@@ -97,7 +97,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Input Nominal
                     _label('Nominal'),
                     const SizedBox(height: 6),
                     TextField(
@@ -120,7 +119,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Picker Dari
                     _label('Dari'),
                     const SizedBox(height: 6),
                     _currencyPickerField(
@@ -135,7 +133,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                     ),
 
-                    // Tombol swap
                     Center(
                       child: IconButton(
                         icon: const Icon(Icons.arrow_downward,
@@ -145,7 +142,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                    // Picker Ke
                     _label('Ke'),
                     const SizedBox(height: 6),
                     _currencyPickerField(
@@ -161,7 +157,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Tombol Konversi
                     ElevatedButton.icon(
                       onPressed: provider.isLoading ? null : provider.convert,
                       icon: const Icon(Icons.currency_exchange,
@@ -184,7 +179,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Error
                     if (provider.errorMessage != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -195,7 +189,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
 
-                    // Hasil konversi
                     if (provider.result != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -229,7 +222,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Simpan ke favorit
                     OutlinedButton.icon(
                       onPressed: provider.addFavorite,
                       icon: const Icon(Icons.star_border),
@@ -360,7 +352,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// Bottom sheet pencarian mata uang — ListView.builder = hanya render item yang terlihat
 class _CurrencySearchSheet extends StatefulWidget {
   final Map<String, String> currencies;
   final void Function(String) onSelected;
@@ -413,7 +404,6 @@ class _CurrencySearchSheetState extends State<_CurrencySearchSheet> {
       builder: (_, scrollController) {
         return Column(
           children: [
-            // Handle bar
             Container(
               margin: const EdgeInsets.symmetric(vertical: 8),
               width: 40,
@@ -423,7 +413,6 @@ class _CurrencySearchSheetState extends State<_CurrencySearchSheet> {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            // Search field
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
               child: TextField(
@@ -440,7 +429,6 @@ class _CurrencySearchSheetState extends State<_CurrencySearchSheet> {
                 ),
               ),
             ),
-            // List virtualized
             Expanded(
               child: ListView.builder(
                 controller: scrollController,
