@@ -12,6 +12,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _amountController =
       TextEditingController(text: '1.00');
+  bool _submitted = false;
 
   @override
   void initState() {
@@ -34,6 +35,16 @@ class _HomeScreenState extends State<HomeScreen> {
       (m) => '${m[1]}.',
     );
     return '$intPart,${parts[1]}';
+  }
+
+  void _handleConvert(CurrencyProvider provider) {
+    setState(() => _submitted = true);
+    final amountValid = provider.amount > 0;
+    final fromValid = provider.currencies.containsKey(provider.fromCurrency);
+    final toValid = provider.currencies.containsKey(provider.toCurrency);
+    if (amountValid && fromValid && toValid) {
+      provider.convert();
+    }
   }
 
   void _showCurrencyPicker(
@@ -76,6 +87,13 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history, color: Colors.black87),
+            tooltip: 'Riwayat',
+            onPressed: () => Navigator.pushNamed(context, '/history'),
+          ),
+        ],
       ),
       drawer: _buildFavoritesDrawer(),
       body: Consumer<CurrencyProvider>(
@@ -83,6 +101,18 @@ class _HomeScreenState extends State<HomeScreen> {
           if (provider.isLoading && provider.currencies.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
+
+          final amountError = _submitted && provider.amount <= 0
+              ? 'Nominal harus lebih dari 0'
+              : null;
+          final fromError = _submitted &&
+                  !provider.currencies.containsKey(provider.fromCurrency)
+              ? 'Pilih mata uang asal'
+              : null;
+          final toError = _submitted &&
+                  !provider.currencies.containsKey(provider.toCurrency)
+              ? 'Pilih mata uang tujuan'
+              : null;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -106,8 +136,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       decoration: InputDecoration(
                         prefixIcon:
                             const Icon(Icons.monetization_on_outlined),
+                        errorText: amountError,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: amountError != null
+                                ? Colors.red
+                                : Colors.grey.shade400,
+                          ),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 14),
@@ -115,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onChanged: (value) {
                         final parsed = double.tryParse(value) ?? 0;
                         provider.setAmount(parsed);
+                        if (_submitted) setState(() {});
                       },
                     ),
                     const SizedBox(height: 16),
@@ -124,6 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _currencyPickerField(
                       code: provider.fromCurrency,
                       name: provider.currencies[provider.fromCurrency] ?? '',
+                      errorText: fromError,
                       onTap: provider.currencies.isEmpty
                           ? null
                           : () => _showCurrencyPicker(
@@ -147,6 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _currencyPickerField(
                       code: provider.toCurrency,
                       name: provider.currencies[provider.toCurrency] ?? '',
+                      errorText: toError,
                       onTap: provider.currencies.isEmpty
                           ? null
                           : () => _showCurrencyPicker(
@@ -158,7 +200,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 20),
 
                     ElevatedButton.icon(
-                      onPressed: provider.isLoading ? null : provider.convert,
+                      onPressed: provider.isLoading
+                          ? null
+                          : () => _handleConvert(provider),
                       icon: const Icon(Icons.currency_exchange,
                           color: Colors.white),
                       label: Text(
@@ -258,35 +302,53 @@ class _HomeScreenState extends State<HomeScreen> {
     required String code,
     required String name,
     required VoidCallback? onTap,
+    String? errorText,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade400),
+    final hasError = errorText != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                name.isEmpty ? 'Pilih mata uang' : '$code - $name',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  color:
-                      name.isEmpty ? Colors.grey : Colors.black87,
-                ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+                horizontal: 12, vertical: 14),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: hasError ? Colors.red : Colors.grey.shade400,
+                width: hasError ? 1.5 : 1.0,
               ),
+              borderRadius: BorderRadius.circular(10),
             ),
-            const Icon(Icons.keyboard_arrow_down,
-                color: Colors.grey),
-          ],
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    name.isEmpty ? 'Pilih mata uang' : '$code - $name',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color:
+                          name.isEmpty ? Colors.grey : Colors.black87,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down,
+                    color: Colors.grey),
+              ],
+            ),
+          ),
         ),
-      ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 4),
+            child: Text(
+              errorText,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+      ],
     );
   }
 
@@ -331,10 +393,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: Colors.amber),
                             title: Text(fav.label),
                             trailing: IconButton(
-                              icon: const Icon(
-                                  Icons.delete_outline),
-                              onPressed: () => provider
-                                  .removeFavorite(fav.id!),
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () =>
+                                  provider.removeFavorite(fav.id!),
                             ),
                             onTap: () {
                               provider.selectFavorite(fav);

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/currency_pair.dart';
+import '../models/conversion_history.dart';
 import '../services/api_service.dart';
 import '../services/database_helper.dart';
 
@@ -9,6 +10,7 @@ class CurrencyProvider with ChangeNotifier {
 
   Map<String, String> _currencies = {};
   List<CurrencyPair> _favorites = [];
+  List<ConversionHistory> _history = [];
 
   String fromCurrency = 'USD';
   String toCurrency = 'IDR';
@@ -20,10 +22,12 @@ class CurrencyProvider with ChangeNotifier {
 
   Map<String, String> get currencies => _currencies;
   List<CurrencyPair> get favorites => _favorites;
+  List<ConversionHistory> get history => _history;
 
   Future<void> init() async {
     await loadCurrencies();
     await loadFavorites();
+    await loadHistory();
   }
 
   Future<void> loadCurrencies() async {
@@ -41,12 +45,6 @@ class CurrencyProvider with ChangeNotifier {
   }
 
   Future<void> convert() async {
-    if (amount <= 0) {
-      errorMessage = 'Nominal harus lebih dari 0';
-      notifyListeners();
-      return;
-    }
-
     try {
       isLoading = true;
       errorMessage = null;
@@ -57,6 +55,19 @@ class CurrencyProvider with ChangeNotifier {
         to: toCurrency,
         amount: amount,
       );
+
+      final now = DateTime.now();
+      final dateStr =
+          '${now.day} ${_monthName(now.month)} ${now.year}, ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+
+      await _dbHelper.insertHistory(ConversionHistory(
+        fromCurrency: fromCurrency,
+        toCurrency: toCurrency,
+        amount: amount,
+        result: result!,
+        date: dateStr,
+      ));
+      await loadHistory();
     } catch (e) {
       errorMessage = 'Gagal melakukan konversi. Cek koneksi internet.';
       result = null;
@@ -64,6 +75,14 @@ class CurrencyProvider with ChangeNotifier {
       isLoading = false;
       notifyListeners();
     }
+  }
+
+  String _monthName(int month) {
+    const m = [
+      'Jan','Feb','Mar','Apr','Mei','Jun',
+      'Jul','Agu','Sep','Okt','Nov','Des'
+    ];
+    return m[month - 1];
   }
 
   void setFromCurrency(String value) {
@@ -100,11 +119,13 @@ class CurrencyProvider with ChangeNotifier {
   Future<void> addFavorite() async {
     try {
       final exists = _favorites.any(
-        (fav) => fav.fromCurrency == fromCurrency && fav.toCurrency == toCurrency,
+        (fav) =>
+            fav.fromCurrency == fromCurrency &&
+            fav.toCurrency == toCurrency,
       );
       if (exists) return;
-
-      final pair = CurrencyPair(fromCurrency: fromCurrency, toCurrency: toCurrency);
+      final pair =
+          CurrencyPair(fromCurrency: fromCurrency, toCurrency: toCurrency);
       await _dbHelper.insertFavorite(pair);
       await loadFavorites();
     } catch (_) {}
@@ -121,5 +142,29 @@ class CurrencyProvider with ChangeNotifier {
     fromCurrency = pair.fromCurrency;
     toCurrency = pair.toCurrency;
     notifyListeners();
+  }
+
+  Future<void> loadHistory() async {
+    try {
+      _history = await _dbHelper.getHistory();
+    } catch (_) {
+      _history = [];
+    }
+    notifyListeners();
+  }
+
+  Future<void> removeHistory(int id) async {
+    try {
+      await _dbHelper.deleteHistory(id);
+      await loadHistory();
+    } catch (_) {}
+  }
+
+  Future<void> clearHistory() async {
+    try {
+      await _dbHelper.clearHistory();
+      _history = [];
+      notifyListeners();
+    } catch (_) {}
   }
 }
